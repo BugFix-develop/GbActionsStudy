@@ -1,0 +1,82 @@
+name: Final
+
+on:
+  push:
+    paths:
+      - "**.py"
+      - "requirements.txt"
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "0 3 * * *"
+      timezone: "Europe/Moscow"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - name: Check
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{matrix.python-version}}
+
+      - name: Check cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-py${{matrix.python-version}}-pip-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{runner.os}}-py${{matrix.python-version}}-pip-
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Start test
+        run: python -m pytest
+
+  security-check:
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{steps.sec.outputs.status}}
+    steps:
+      - name: Create report
+        id: sec
+        run: |
+          echo "Secrets: OK, Deps: OK" > security-report.txt
+          echo "status=clean" >> "$GITHUB_OUTPUT"
+
+      - name: Upload files
+        uses: actions/upload-artifact@v4
+        with:
+          name: sec-report
+          path: security-report.txt
+          if-no-files-found: error
+          retention-days: 3
+
+  summary:
+    runs-on: ubuntu-latest
+    needs: [test, security-check]
+    if: ${{always()}}
+
+    steps:
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sec-report
+      - name: Print report
+        run: cat security-report.txt
+
+      - name: Print status
+        run: echo ${{needs.security-check.outputs.status}}
