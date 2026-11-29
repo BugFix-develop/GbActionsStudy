@@ -1,0 +1,16 @@
+name: Step3 Permission
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  read-ony-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - run: ls -la
