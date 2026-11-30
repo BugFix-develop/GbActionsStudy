@@ -1,0 +1,51 @@
+name: Step4 Sarif
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  sarif-demo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Generate demo SARIF
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: |
+          cat << 'EOF' > demo.sarif
+          {
+            "version": "2.1.0",
+            "runs": [
+              {
+                "tool": {
+                  "driver": {
+                    "name": "MyDemoScanner",
+                    "rules": [
+                      {
+                        "id": "DEMO-001",
+                        "shortDescription": { "text": "Demo security issue" }
+                      }
+                    ]
+                  }
+                },
+                "results": [
+                  {
+                    "ruleId": "DEMO-001",
+                    "level": "error",
+                    "message": { "text": "Найдена учебная проблема безопасности" },
+                    "locations": [
+                      {
+                        "physicalLocation": {
+                          "artifactLocation": { "uri": "main.py" },
+                          "region": { "startLine": 1 }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
